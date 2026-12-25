@@ -18,6 +18,9 @@ export const PERMISSIONS = [
   'professionals:read',
   'professionals:write',
   'professionals:self',
+  'consent:read',
+  'consent:write',
+  'lgpd:manage',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
@@ -26,6 +29,7 @@ export type Permission = (typeof PERMISSIONS)[number]
  * Role → permission map for P0.
  * D4: ADMIN keeps clinical-record access.
  * `tenant:manage` is OWNER-only (CLI-16).
+ * CLI-15: consent:* for all roles; lgpd:manage for OWNER/ADMIN only.
  */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   OWNER: PERMISSIONS,
@@ -40,6 +44,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'settings:read',
     'professionals:read',
     'professionals:self',
+    'consent:read',
+    'consent:write',
   ],
   RECEPTION: [
     'agenda:read',
@@ -48,6 +54,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'clients:write',
     'settings:read',
     'professionals:read',
+    'consent:read',
+    'consent:write',
   ],
 }
 

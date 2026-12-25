@@ -46,6 +46,7 @@ Documentação:
 - RBAC: [`docs/rbac.md`](docs/rbac.md)
 - Auditoria: [`docs/audit-trail.md`](docs/audit-trail.md)
 - Studio / profissionais: [`docs/studio-setup.md`](docs/studio-setup.md)
+- Consentimentos / LGPD: [`docs/consent-lgpd.md`](docs/consent-lgpd.md)
 
 Storage local (dev): `FILE_STORAGE_DRIVER=local` e `FILE_STORAGE_LOCAL_DIR` (ver `.env.example`). OCI Object Storage é stub até credenciais (`infra/oci/README.md`).
 
