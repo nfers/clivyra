@@ -4,10 +4,11 @@
  *
  * Run: npx ts-node --transpile-only -P apps/api/tsconfig.json scripts/e2e/seed.ts
  */
-import { PrismaClient, type MembershipRole } from '@prisma/client'
+import type { MembershipRole } from '@prisma/client'
+import { createPrismaClient } from '../../apps/api/src/prisma/prisma-client.factory'
 import { PasswordHasherService } from '../../apps/api/src/auth/password-hasher.service'
 
-const prisma = new PrismaClient()
+const prisma = createPrismaClient()
 
 const PEPPER =
   process.env.AUTH_PASSWORD_PEPPER ?? 'local-development-password-pepper-change-me'

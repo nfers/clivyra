@@ -18,7 +18,7 @@ Monorepo do Clivyra: PWA mobile-first para gestão de clínicas e studios.
 1. Copie `.env.example` para `.env` e ajuste os valores locais.
 2. Instale as dependências com `npm install`.
 3. Suba o PostgreSQL com `docker compose up db -d`.
-4. Execute `npm run db:migrate` e `npm run db:seed`.
+4. Execute `npm run db:generate`, `npm run db:migrate` e `npm run db:seed`. Repita o `db:generate` sempre que o schema mudar.
 5. Execute `npm run dev`.
 
 Web: `http://localhost:3000`. API: `http://localhost:3001/health`.

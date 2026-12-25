@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from '../../../src/prisma/prisma-client.factory'
 import { flushPendingAuthAuditWrites } from '../../../src/audit/auth-events.audit-adapter'
 import { PasswordHasherService } from '../../../src/auth/password-hasher.service'
 
@@ -11,7 +11,7 @@ export interface IntegrationFixtures {
   multiOwner: { id: string; email: string; password: string; membershipAId: string; membershipBId: string }
 }
 
-const prisma = new PrismaClient()
+const prisma = createPrismaClient()
 const hasher = PasswordHasherService.forTest(
   process.env.AUTH_PASSWORD_PEPPER ?? 'local-development-password-pepper-change-me',
 )
