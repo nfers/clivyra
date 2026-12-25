@@ -11,11 +11,15 @@
     "npm": ">=10.0.0"
   },
   "scripts": {
+    "predev": "npm run build --workspace @clivyra/types",
     "dev": "concurrently -n web,api -c cyan,green \"npm run dev --workspace @clivyra/web\" \"npm run dev --workspace @clivyra/api\"",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace @clivyra/types && npm run build --workspaces --if-present",
     "lint": "eslint .",
+    "pretypecheck": "npm run build --workspace @clivyra/types",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "pretest": "npm run build --workspace @clivyra/types",
     "test": "npm run test --workspaces --if-present",
+    "pretest:integration": "npm run build --workspace @clivyra/types",
     "test:integration": "npm run test:integration --workspace @clivyra/api",
     "test:e2e": "playwright test",
     "db:generate": "npm run prisma:generate --workspace @clivyra/api",
@@ -39,13 +43,14 @@
   },
   "overrides": {
     "deepmerge-ts": "8.0.2",
-    "multer": "2.3.0",
-    "@nestjs/common": "11.2.3",
-    "@nestjs/core": "11.2.3",
-    "@nestjs/platform-express": "11.2.3",
-    "@nestjs/testing": "11.2.3",
+    "multer": "2.5.0",
+    "@nestjs/common": "11.2.15",
+    "@nestjs/core": "11.2.15",
+    "@nestjs/platform-express": "11.2.15",
+    "@nestjs/testing": "11.2.15",
     "@prisma/config": {
-      "deepmerge-ts": "8.0.2"
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
     }
   }
 }
