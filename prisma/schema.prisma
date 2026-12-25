@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum MembershipRole {
@@ -12,6 +11,19 @@ enum MembershipRole {
   ADMIN
   PROFESSIONAL
   RECEPTION
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum AuditOutcome {
+  SUCCESS
+  DENIED
+  FAILURE
 }
 
 model SystemMetadata {
@@ -22,45 +34,272 @@ model SystemMetadata {
   updatedAt DateTime @updatedAt
 }
 
+enum ProfessionalStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+}
+
+enum CouncilType {
+  CREFITO
+  CREF
+  CRM
+  CRN
+  CRP
+  OTHER
+}
+
 model Tenant {
-  id          String       @id @default(cuid())
-  slug        String       @unique
-  name        String
-  isActive    Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  memberships Membership[]
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  name         String
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  memberships  Membership[]
+  sessions     RefreshSession[]
+  invitations  Invitation[]
+  auditLogs    AuditLog[]
+  settings     TenantSettings?
+  professionals Professional[]
+  services     Service[]
+  rooms        Room[]
+  workingHours WorkingHours[]
 
   @@index([isActive])
 }
 
+/// 1:1 studio configuration (CLI-16). PK is tenantId (tenant-owned).
+model TenantSettings {
+  tenantId              String    @id
+  displayName           String
+  legalName             String?
+  documentType          String?
+  documentNumber        String?
+  email                 String?
+  phone                 String?
+  whatsapp              String?
+  addressLine1          String?
+  addressLine2          String?
+  city                  String?
+  state                 String?
+  postalCode            String?
+  timezone              String    @default("America/Sao_Paulo")
+  logoStorageKey        String?
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  tenant                Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+}
+
+model Professional {
+  id                  String               @id @default(cuid())
+  tenantId            String
+  membershipId        String?              @unique
+  displayName         String
+  fullName            String?
+  councilType         CouncilType?
+  councilNumber       String?
+  councilState        String?
+  specialties         String[]             @default([])
+  bio                 String?
+  phone               String?
+  color               String?
+  signatureStorageKey String?
+  status              ProfessionalStatus   @default(DRAFT)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  membership          Membership?          @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  services            ProfessionalService[]
+  workingHours        WorkingHours[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, displayName])
+}
+
+model Service {
+  id              String               @id @default(cuid())
+  tenantId        String
+  name            String
+  description     String?
+  durationMinutes Int
+  category        String?
+  isActive        Boolean              @default(true)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professionals   ProfessionalService[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive])
+}
+
+model ProfessionalService {
+  tenantId       String
+  professionalId String
+  serviceId      String
+  createdAt      DateTime     @default(now())
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  service        Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([professionalId, serviceId])
+  @@index([tenantId, serviceId])
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  capacity  Int      @default(1)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive])
+}
+
+/// professionalId null = studio default hours; set = professional override (replaces, does not merge).
+model WorkingHours {
+  id             String         @id @default(cuid())
+  tenantId       String
+  professionalId String?
+  weekday        Int
+  startTime      String
+  endTime        String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  professional   Professional? @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, professionalId, weekday])
+}
+
+/// Append-only audit trail (CLI-14). No update/delete via app or Postgres triggers.
+model AuditLog {
+  id                  String          @id @default(cuid())
+  tenantId            String
+  occurredAt          DateTime        @default(now())
+  actorUserId         String?
+  actorMembershipId   String?
+  actorRole           MembershipRole?
+  actorType           String          @default("USER")
+  action              String
+  entityType          String
+  entityId            String?
+  outcome             AuditOutcome    @default(SUCCESS)
+  requestId           String?
+  ipHash              String?
+  userAgent           String?
+  metadata            Json?
+  changes             Json?
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, occurredAt(sort: Desc)])
+  @@index([tenantId, entityType, entityId, occurredAt(sort: Desc)])
+  @@index([tenantId, actorUserId, occurredAt(sort: Desc)])
+  @@index([tenantId, action, occurredAt(sort: Desc)])
+}
+
 /// Entidade GLOBAL (não tenant-owned). Uma pessoa pode pertencer a vários tenants via Membership.
 model User {
-  id           String       @id @default(cuid())
-  email        String       @unique // normalizado lower-case na aplicação
-  name         String
-  passwordHash String? // preenchido em CLI-12
-  isActive     Boolean      @default(true)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  memberships  Membership[]
+  id                     String              @id @default(cuid())
+  email                  String              @unique // normalizado lower-case na aplicação
+  name                   String
+  passwordHash           String?
+  passwordChangedAt      DateTime?
+  emailVerifiedAt        DateTime?
+  lastLoginAt            DateTime?
+  failedLoginCount       Int                 @default(0)
+  lockedUntil            DateTime?
+  sessionsInvalidatedAt  DateTime?
+  isActive               Boolean             @default(true)
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  memberships            Membership[]
+  sessions               RefreshSession[]
+  resetTokens            PasswordResetToken[]
 
   @@index([isActive])
 }
 
 model Membership {
-  id        String         @id @default(cuid())
-  tenantId  String
-  userId    String
-  role      MembershipRole
-  isActive  Boolean        @default(true)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String         @id @default(cuid())
+  tenantId        String
+  userId          String
+  role            MembershipRole
+  isActive        Boolean        @default(true)
+  deactivatedAt   DateTime?
+  deactivatedById String?
+  roleChangedAt   DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professional    Professional?
 
   @@unique([tenantId, userId])
   @@index([tenantId, role])
   @@index([tenantId, isActive])
   @@index([userId, isActive])
+}
+
+/// Tenant-owned invitation. Partial unique index enforces one PENDING per (tenantId, email).
+model Invitation {
+  id              String           @id @default(cuid())
+  tenantId        String
+  email           String
+  role            MembershipRole
+  tokenHash       String           @unique
+  status          InvitationStatus @default(PENDING)
+  expiresAt       DateTime
+  invitedByUserId String
+  acceptedAt      DateTime?
+  acceptedUserId  String?
+  revokedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([tenantId, email, status])
+  @@index([expiresAt])
+}
+
+model RefreshSession {
+  id            String    @id @default(cuid())
+  tenantId      String
+  userId        String
+  familyId      String
+  tokenHash     String    @unique
+  replacedById  String?   @unique
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String?
+  lastUsedAt    DateTime?
+  userAgent     String?
+  ipHash        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, revokedAt])
+  @@index([userId, familyId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@index([expiresAt])
 }
