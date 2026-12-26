@@ -75,6 +75,8 @@ Triggers do workflow:
 | Tag `X.Y.Z` (ex.: `1.2.0`) | `prod` |
 | `workflow_dispatch` | escolhe `dev` ou `prod` |
 
+A tag `-dev` só publica na OCI quando a variável de repositório `OCI_DEV_ENABLED` vale `true` (Settings → Secrets and variables → Actions → Variables). Ligue-a quando a VM e os secrets de dev existirem; até lá, a execução termina sem publicar. O disparo manual não depende dela.
+
 Merge ou push na `master` não publica nada. As tags não levam o prefixo `v`, e outros formatos são ignorados. Em `prod`, o commit da tag precisa já estar na `master`.
 
 ### Exemplo de `.env` (secret `DEV_ENV_FILE` / `PROD_ENV_FILE`)
