@@ -7,8 +7,8 @@ module.exports = async function globalSetup() {
     throw new Error('DATABASE_URL is required for integration tests')
   }
 
-  const schemaPath = path.resolve(__dirname, '../../../../../prisma/schema.prisma')
-  execFileSync('npx', ['prisma', 'migrate', 'deploy', '--schema', schemaPath], {
+  const configPath = path.resolve(__dirname, '../../../../../prisma.config.ts')
+  execFileSync('npx', ['prisma', 'migrate', 'deploy', '--config', configPath], {
     stdio: 'inherit',
     env: process.env,
   })

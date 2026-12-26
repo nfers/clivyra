@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from '../../src/prisma/prisma-client.factory'
 import { disconnectFixtures, resetFixtures, type IntegrationFixtures } from './setup/fixtures'
 import { createTestApp, type TestApp } from './setup/test-app'
 
@@ -13,7 +13,7 @@ describe('audit trail (integration)', () => {
   let app: TestApp
   let baseUrl: string
   let fixtures: IntegrationFixtures
-  const prisma = new PrismaClient()
+  const prisma = createPrismaClient()
 
   async function request(
     method: string,
@@ -138,7 +138,7 @@ describe('audit trail (integration)', () => {
   it('prisma.auditLog.update throws AuditImmutableError', async () => {
     const { createTenantScopedExtension } = await import('../../src/prisma/tenant-scoped.extension')
     const { AuditImmutableError } = await import('../../src/audit/audit.errors')
-    const scoped = new PrismaClient().$extends(createTenantScopedExtension())
+    const scoped = createPrismaClient().$extends(createTenantScopedExtension())
     await scoped.$connect()
     try {
       await expect(

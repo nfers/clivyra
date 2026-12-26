@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from '../apps/api/src/prisma/prisma-client.factory'
 
-const prisma = new PrismaClient()
+const prisma = createPrismaClient()
 
 async function main() {
   await prisma.systemMetadata.upsert({

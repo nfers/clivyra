@@ -1,9 +1,9 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from './prisma-client.factory'
 import { createTenantScopedExtension } from './tenant-scoped.extension'
 
 function createExtendedPrismaClient() {
-  return new PrismaClient().$extends(createTenantScopedExtension())
+  return createPrismaClient().$extends(createTenantScopedExtension())
 }
 
 export type ExtendedPrismaClient = ReturnType<typeof createExtendedPrismaClient>

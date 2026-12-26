@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from './prisma-client.factory'
 import type { TenantContext } from '@clivyra/types'
 import { TenantContextStorage } from '../tenant/tenant-context.storage'
 import { createTenantScopedExtension } from './tenant-scoped.extension'
@@ -12,7 +12,7 @@ const tenantA: TenantContext = {
 }
 
 describe('tenantScoped extension', () => {
-  const prisma = new PrismaClient().$extends(createTenantScopedExtension())
+  const prisma = createPrismaClient().$extends(createTenantScopedExtension())
 
   afterAll(async () => {
     await prisma.$disconnect()
