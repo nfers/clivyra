@@ -9,6 +9,9 @@ export const TENANT_OWNED_MODELS = [
   'ProfessionalService',
   'Room',
   'WorkingHours',
+  'ConsentTerm',
+  'ConsentRecord',
+  'DataSubjectRequest',
 ] as const
 
 export const GLOBAL_MODELS = ['SystemMetadata', 'User', 'Tenant', 'PasswordResetToken'] as const

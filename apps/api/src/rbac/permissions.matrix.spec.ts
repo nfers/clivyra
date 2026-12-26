@@ -37,6 +37,9 @@ const EXPECTED: Record<Role, Record<Permission, boolean>> = {
     'professionals:read': true,
     'professionals:write': false,
     'professionals:self': true,
+    'consent:read': true,
+    'consent:write': true,
+    'lgpd:manage': false,
   },
   RECEPTION: {
     'agenda:read': true,
@@ -56,6 +59,9 @@ const EXPECTED: Record<Role, Record<Permission, boolean>> = {
     'professionals:read': true,
     'professionals:write': false,
     'professionals:self': false,
+    'consent:read': true,
+    'consent:write': true,
+    'lgpd:manage': false,
   },
 }
 
