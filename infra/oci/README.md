@@ -67,15 +67,15 @@ sudo chown $USER:$USER /opt/clivyra
 | `DEV_ENV_FILE` | Conteúdo completo do `.env` de **dev** |
 | `PROD_ENV_FILE` | Conteúdo completo do `.env` de **prod** |
 
-Triggers do workflow (a branch de origem é sempre `master`):
+Triggers do workflow:
 
 | Evento | Ambiente |
 | --- | --- |
+| Tag `X.Y.Z-dev` (ex.: `1.2.0-dev`) | `dev` |
+| Tag `X.Y.Z` (ex.: `1.2.0`) | `prod` |
 | `workflow_dispatch` | escolhe `dev` ou `prod` |
-| Push em `master` (desativado) | `dev` |
-| Tag `v*`, ex.: `v1.0.0` (desativado) | `prod` |
 
-**Por enquanto o deploy é só manual** (Actions → Deploy OCI → Run workflow), porque as VMs e os secrets ainda não existem. Depois do primeiro deploy manual com sucesso, restaure os gatilhos indicados no topo de `deploy-oci.yml`.
+Merge ou push na `master` não publica nada. As tags não levam o prefixo `v`, e outros formatos são ignorados. Em `prod`, o commit da tag precisa já estar na `master`.
 
 ### Exemplo de `.env` (secret `DEV_ENV_FILE` / `PROD_ENV_FILE`)
 
@@ -93,13 +93,19 @@ POSTGRES_PASSWORD=SENHA_FORTE
 
 Em **prod**, use `COMPOSE_PROJECT_NAME=clivyra-prod` e senhas distintas.
 
-Para publicar em produção quando o gatilho por tag for reativado, crie uma tag apontando para um commit da `master`:
+Para publicar, crie a tag a partir da `master`:
 
 ```bash
 git checkout master
 git pull origin master
-git tag -a v1.0.0 -m "release v1.0.0"
-git push origin v1.0.0
+
+# dev
+git tag -a 1.2.0-dev -m "dev 1.2.0"
+git push origin 1.2.0-dev
+
+# prod, depois de validar em dev
+git tag -a 1.2.0 -m "release 1.2.0"
+git push origin 1.2.0
 ```
 
 ## 3. Como o deploy funciona
