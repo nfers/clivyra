@@ -1,11 +1,11 @@
 name: Deploy OCI
 
+# Só manual enquanto as VMs da OCI e os secrets não existem.
+# Para voltar ao automático, restaure em `on:`
+#   push:
+#     branches: [master]   # -> dev
+#     tags: ['v*']         # -> prod
 on:
-  push:
-    branches:
-      - master
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       environment:
