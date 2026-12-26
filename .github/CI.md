@@ -14,6 +14,7 @@ Full CI belt — lint + code standards, unit tests, integration tests, E2E, secu
 | PR Quality Gate | `.github/workflows/pr-check.yml` | pull_request (+ manual) | Lint, typecheck, tests, security when Node workspace exists; otherwise bootstrap-aware skip |
 | PR Reviewer Bot | `.github/workflows/pr-reviewer.yml` | Dono do repo adiciona a conta do bot em **Reviewers** | Revisão com Claude, em português, com comentários no PR |
 | Deploy OCI | `.github/workflows/deploy-oci.yml` | manual only, until the OCI VMs and secrets exist | SSH + Docker Compose deploy to OCI VMs (when present on branch) |
+| Deploy Demo | `.github/workflows/deploy-demo.yml` | tag `X.Y.Z-dev` | Deploy da demonstração no Render ([guia](../infra/render/README.md)) |
 
 OCI setup (VMs, secrets, `.env`): see [`infra/oci/README.md`](../infra/oci/README.md) when that tree is merged.
 

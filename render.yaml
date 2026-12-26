@@ -1,0 +1,37 @@
+# Demonstração grátis do Clivyra, só com dados fictícios. Guia: infra/render/README.md
+services:
+  - type: web
+    name: clivyra-demo
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: master
+    dockerfilePath: ./infra/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    # Merge na master não publica. Quem publica é a tag X.Y.Z-dev (deploy-demo.yml).
+    autoDeployTrigger: 'off'
+    envVars:
+      # Pedidos uma única vez, ao criar o serviço.
+      - key: DATABASE_URL
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      # Gerados pelo Render.
+      - key: AUTH_ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: AUTH_PASSWORD_PEPPER
+        generateValue: true
+      - key: AUDIT_IP_HASH_SALT
+        generateValue: true
+      - key: FILE_STORAGE_SIGNING_SECRET
+        generateValue: true
+      - key: AUTH_COOKIE_SECURE
+        value: 'true'
+      # 8 h, para a sessão não cair no meio de uma apresentação.
+      - key: AUTH_ACCESS_TOKEN_TTL_SECONDS
+        value: '28800'
+      - key: AUTH_SELF_SIGNUP_ENABLED
+        value: 'false'
+      - key: MAILER_DRIVER
+        value: noop
