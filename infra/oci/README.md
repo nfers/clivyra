@@ -71,9 +71,11 @@ Triggers do workflow (a branch de origem é sempre `master`):
 
 | Evento | Ambiente |
 | --- | --- |
-| Push em `master` | `dev` |
-| Tag `v*` (ex.: `v1.0.0`) | `prod` |
 | `workflow_dispatch` | escolhe `dev` ou `prod` |
+| Push em `master` (desativado) | `dev` |
+| Tag `v*`, ex.: `v1.0.0` (desativado) | `prod` |
+
+**Por enquanto o deploy é só manual** (Actions → Deploy OCI → Run workflow), porque as VMs e os secrets ainda não existem. Depois do primeiro deploy manual com sucesso, restaure os gatilhos indicados no topo de `deploy-oci.yml`.
 
 ### Exemplo de `.env` (secret `DEV_ENV_FILE` / `PROD_ENV_FILE`)
 
@@ -91,7 +93,7 @@ POSTGRES_PASSWORD=SENHA_FORTE
 
 Em **prod**, use `COMPOSE_PROJECT_NAME=clivyra-prod` e senhas distintas.
 
-Para publicar em produção, crie uma tag apontando para um commit da `master`:
+Para publicar em produção quando o gatilho por tag for reativado, crie uma tag apontando para um commit da `master`:
 
 ```bash
 git checkout master
