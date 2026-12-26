@@ -1,11 +1,12 @@
 name: Deploy OCI
 
-# Só manual enquanto as VMs da OCI e os secrets não existem.
-# Para voltar ao automático, restaure em `on:`
-#   push:
-#     branches: [master]   # -> dev
-#     tags: ['v*']         # -> prod
+# Tag X.Y.Z-dev -> dev | tag X.Y.Z -> prod. Push em branch não publica nada.
+# A tag -dev só publica na OCI com a variável de repositório OCI_DEV_ENABLED=true.
 on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+-dev'
+      - '[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       environment:
@@ -17,7 +18,7 @@ on:
           - prod
 
 concurrency:
-  group: deploy-oci-${{ github.event.inputs.environment || (startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev') }}
+  group: deploy-oci-${{ github.event.inputs.environment || (endsWith(github.ref_name, '-dev') && 'dev' || 'prod') }}
   cancel-in-progress: false
 
 permissions:
@@ -34,16 +35,27 @@ jobs:
       - name: Pick target
         id: pick
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ENVIRONMENT: ${{ github.event.inputs.environment }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          OCI_DEV_ENABLED: ${{ vars.OCI_DEV_ENABLED }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            ENV="${{ github.event.inputs.environment }}"
-          elif [[ "${{ github.ref_name }}" == "master" ]]; then
-            ENV="dev"
-          elif [[ "${{ github.ref_type }}" == "tag" && "${{ github.ref_name }}" == v* ]]; then
-            ENV="prod"
-          else
-            ENV=""
+          ENV=""
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            ENV="$INPUT_ENVIRONMENT"
+          elif [[ "$REF_TYPE" == "tag" ]]; then
+            if [[ "$REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev$ ]]; then
+              if [[ "$OCI_DEV_ENABLED" == "true" ]]; then
+                ENV="dev"
+              else
+                echo "::notice::Dev na OCI desligado. Defina a variável OCI_DEV_ENABLED=true quando a VM existir."
+              fi
+            elif [[ "$REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              ENV="prod"
+            fi
           fi
 
           if [[ -z "$ENV" ]]; then
@@ -66,6 +78,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Require master commit for prod
+        if: needs.resolve.outputs.environment == 'prod'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/master:refs/remotes/origin/master
+          if ! git merge-base --is-ancestor HEAD origin/master; then
+            echo "::error::Prod só aceita commits que já estão na master."
+            exit 1
+          fi
 
       - name: Guard monorepo presence
         shell: bash
