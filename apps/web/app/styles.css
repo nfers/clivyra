@@ -359,3 +359,12 @@ h1 + p,
   border-left: 3px solid #b91c1c;
   padding-left: 0.5rem;
 }
+
+.demo-banner {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.875rem;
+  text-align: center;
+}

@@ -1,0 +1,32 @@
+name: Deploy Demo
+
+# Tag X.Y.Z-dev publica a demonstração no Render. Guia: infra/render/README.md
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+-dev'
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Publicar no Render
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar o deploy hook com o commit da tag
+        env:
+          HOOK_URL: ${{ secrets.RENDER_DEMO_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$HOOK_URL" ]]; then
+            echo "::error::Falta o secret RENDER_DEMO_DEPLOY_HOOK_URL. Veja infra/render/README.md."
+            exit 1
+          fi
+          # O hook já traz ?key=..., então o commit entra com &. A URL é secreta e vai por stdin.
+          printf 'url = "%s&ref=%s"\n' "$HOOK_URL" "$GITHUB_SHA" \
+            | curl --config - --request POST --silent --show-error --fail --output /dev/null
+          echo "Deploy do commit $GITHUB_SHA pedido ao Render. Acompanhe em https://dashboard.render.com" >> "$GITHUB_STEP_SUMMARY"

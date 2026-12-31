@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import type { NextConfig } from 'next'
 
 const securityHeaders = [
@@ -9,6 +10,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Usado pela imagem da demonstração (infra/render/Dockerfile).
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone' as const, outputFileTracingRoot: resolve(__dirname, '../..') }
+    : {}),
   allowedDevOrigins: ['127.0.0.1'],
   async headers() {
     return [
